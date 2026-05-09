@@ -1,0 +1,104 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-white: var(--theme-bg);
+  --color-black: var(--theme-text);
+  
+  --color-neutral-50: var(--theme-surface);
+  --color-neutral-100: var(--theme-border);
+  --color-neutral-200: var(--theme-border);
+  --color-neutral-300: var(--theme-muted);
+  --color-neutral-400: var(--theme-muted);
+  --color-neutral-500: var(--theme-muted);
+  --color-neutral-600: var(--theme-text);
+  --color-neutral-700: var(--theme-text);
+  --color-neutral-800: var(--theme-primary);
+  --color-neutral-900: var(--theme-primary);
+
+  --font-sans: var(--theme-font);
+}
+
+:root {
+  --theme-bg: #ffffff;
+  --theme-text: #171717;
+  --theme-primary: #171717;
+  --theme-primary-fg: #ffffff;
+  --theme-surface: #fafafa;
+  --theme-border: #f5f5f5;
+  --theme-muted: #a3a3a3;
+  --theme-subtle: #e5e5e5;
+  
+  --theme-font: 'Inter', sans-serif;
+}
+
+[data-theme="dark"] {
+  --theme-bg: #121212;
+  --theme-text: #f5f5f5;
+  --theme-primary: #f5f5f5;
+  --theme-primary-fg: #121212;
+  --theme-surface: #1e1e1e;
+  --theme-border: #333333;
+  --theme-muted: #737373;
+  --theme-subtle: #262626;
+}
+
+[data-theme="sepia"] {
+  --theme-bg: #fdf6e3;
+  --theme-text: #433422;
+  --theme-primary: #8c6b45;
+  --theme-primary-fg: #fdf6e3;
+  --theme-surface: #eee8d5;
+  --theme-border: #e3dabc;
+  --theme-muted: #9c8a73;
+  --theme-subtle: #d5c8a0;
+}
+
+[data-theme="matcha"] {
+  --theme-bg: #f4f6f0;
+  --theme-text: #2f3e2b;
+  --theme-primary: #5c7a53;
+  --theme-primary-fg: #ffffff;
+  --theme-surface: #e8ece5;
+  --theme-border: #d3dbcd;
+  --theme-muted: #7a8f73;
+  --theme-subtle: #c1d0ba;
+}
+
+[data-typography="sans"] {
+  --theme-font: 'Inter', sans-serif;
+}
+
+[data-typography="serif"] {
+  --theme-font: 'Playfair Display', serif;
+}
+
+[data-typography="mono"] {
+  --theme-font: 'JetBrains Mono', monospace;
+}
+
+html, body {
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
+  font-family: var(--theme-font);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar, body::-webkit-scrollbar {
+  display: none;
+}
+
+input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+

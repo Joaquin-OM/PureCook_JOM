@@ -1,0 +1,8 @@
+{
+  "name": "PureCook",
+  "description": "Gestor de Recetas Ultra-Minimalista. Una aplicación PWA 'Offline-First' que prioriza la velocidad y la eliminación de ruido visual. Utiliza captura inteligente (Smart Capture) para extraer y estructurar recetas a partir de URLs o imágenes con IA, incluyendo un 'Focus Mode' paso a paso interactivo y herramientas integradas de conversión y escala.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": []
+}
