@@ -15,6 +15,7 @@ export default function Dashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isCapturing, setIsCapturing] = useState(false);
   const [captureStatus, setCaptureStatus] = useState<string>('idle');
+  const [billingError, setBillingError] = useState(false);
   const [activeTab, setActiveTab] = useState<'capture' | 'library' | 'settings'>('capture');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -54,9 +55,13 @@ export default function Dashboard() {
       };
       await saveRecipe(newRecipe);
       navigate(`/recipe/${newRecipe.id}`);
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      alert(t('error_parsing'));
+      if (e.message === 'BILLING_EXHAUSTED') {
+        setBillingError(true);
+      } else {
+        alert(t('error_parsing'));
+      }
     } finally {
       clearTimeout(prog1);
       clearTimeout(prog2);
@@ -77,33 +82,38 @@ export default function Dashboard() {
     const prog2 = setTimeout(() => setCaptureStatus(t('structuring')), 3500);
 
     try {
-      // Read file as base64
-      const reader = new FileReader();
-      reader.onloadend = async () => {
-        const base64data = reader.result as string;
-        // e.g. data:image/jpeg;base64,...
-        const [meta, data] = base64data.split(',');
-        const mimeMatch = meta.match(/data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+).*,.*/);
-        const mimeType = mimeMatch ? mimeMatch[1] : file.type;
+      const base64data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
 
-        const parsed = await parseRecipeFromImage(data, mimeType);
-        const newRecipe: Recipe = {
-          ...parsed,
-          id: crypto.randomUUID(),
-          lastModified: Date.now()
-        };
-        await saveRecipe(newRecipe);
-        navigate(`/recipe/${newRecipe.id}`);
+      const [meta, data] = base64data.split(',');
+      const mimeMatch = meta.match(/data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+).*,.*/);
+      const mimeType = mimeMatch ? mimeMatch[1] : file.type;
+
+      const parsed = await parseRecipeFromImage(data, mimeType);
+      const newRecipe: Recipe = {
+        ...parsed,
+        id: crypto.randomUUID(),
+        lastModified: Date.now()
       };
-      reader.readAsDataURL(file);
-    } catch (e) {
+      await saveRecipe(newRecipe);
+      navigate(`/recipe/${newRecipe.id}`);
+    } catch (e: any) {
       console.error(e);
-      alert(t('error_image'));
+      if (e.message === 'BILLING_EXHAUSTED') {
+        setBillingError(true);
+      } else {
+        alert(t('error_image'));
+      }
     } finally {
-      // The reader is async, so if it throws inside onloadend we might not clear this here perfectly,
-      // but this matches the previous flow. A better pattern would be wrapping reader in a Promise.
-      // We will handle clearing states inside onloadend as well.
-      // For simplicity, we just leave it for now.
+      clearTimeout(prog1);
+      clearTimeout(prog2);
+      setIsCapturing(false);
+      setCaptureStatus('idle');
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   }
 
@@ -327,6 +337,39 @@ export default function Dashboard() {
           </section>
         )}
       </main>
+
+      {/* Billing Error Modal */}
+      {billingError && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
+          <div className="bg-white rounded-3xl p-8 max-w-[400px] w-full shadow-2xl flex flex-col items-center text-center gap-6 animate-in zoom-in-95 duration-300">
+            <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center">
+              <Cloud className="w-8 h-8 text-red-500" />
+            </div>
+            <div className="flex flex-col gap-2">
+              <h3 className="text-xl font-semibold text-neutral-900">{t('billing_error_title')}</h3>
+              <p className="text-sm text-neutral-500 leading-relaxed">
+                {t('billing_error_message')}
+              </p>
+            </div>
+            <div className="flex flex-col w-full gap-3">
+              <a 
+                href="https://ai.studio/projects" 
+                target="_blank" 
+                rel="noreferrer"
+                className="w-full bg-neutral-900 text-white rounded-xl py-4 text-sm font-semibold hover:bg-neutral-800 transition-all text-center"
+              >
+                {t('billing_action')}
+              </a>
+              <button 
+                onClick={() => setBillingError(false)}
+                className="w-full bg-neutral-100 text-neutral-600 rounded-xl py-4 text-sm font-semibold hover:bg-neutral-200 transition-all"
+              >
+                {t('back')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <input 
         type="file" 

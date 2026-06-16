@@ -42,44 +42,65 @@ const recipeSchema = {
 };
 
 export async function parseRecipeFromTextOrUrl(content: string): Promise<Omit<Recipe, 'id' | 'lastModified'>> {
-  const isUrl = content.startsWith('http://') || content.startsWith('https://');
-  
-  const prompt = isUrl 
-    ? `Extract the recipe from this URL: ${content}. Translate everything to Spanish if it is not already. Search for the recipe content using google search.`
-    : `Extract the recipe from this text: \n\n${content}\n\n Translate everything to Spanish if it is not already.`;
+  try {
+    const isUrl = content.startsWith('http://') || content.startsWith('https://');
+    
+    const prompt = isUrl 
+      ? `Extract the recipe from this URL: ${content}. Translate everything to Spanish if it is not already. Search for the recipe content using google search.`
+      : `Extract the recipe from this text: \n\n${content}\n\n Translate everything to Spanish if it is not already.`;
 
-  const response = await ai.models.generateContent({
-    model: "gemini-3-flash-preview",
-    contents: prompt,
-    config: {
-      tools: [{ googleSearch: {} }],
-      toolConfig: { includeServerSideToolInvocations: true },
-      responseMimeType: "application/json",
-      responseSchema: recipeSchema,
-      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
-    }
-  });
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: prompt,
+      config: {
+        tools: [{ googleSearch: {} }],
+        toolConfig: { includeServerSideToolInvocations: true },
+        responseMimeType: "application/json",
+        responseSchema: recipeSchema,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
+      }
+    });
 
-  const data = JSON.parse(response.text?.trim() || '{}');
-  return formatParsedRecipe(data);
+    const data = JSON.parse(response.text?.trim() || '{}');
+    return formatParsedRecipe(data);
+  } catch (error: any) {
+    handleGeminiError(error);
+    throw error;
+  }
 }
 
 export async function parseRecipeFromImage(base64Image: string, mimeType: string): Promise<Omit<Recipe, 'id' | 'lastModified'>> {
-  const response = await ai.models.generateContent({
-    model: "gemini-3-flash-preview",
-    contents: [
-      { inlineData: { data: base64Image, mimeType } },
-      "Extract the recipe from this image. Translate everything to Spanish if it is not already."
-    ],
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: recipeSchema,
-      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
-    }
-  });
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: [
+        { inlineData: { data: base64Image, mimeType } },
+        "Extract the recipe from this image. Translate everything to Spanish if it is not already."
+      ],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: recipeSchema,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
+      }
+    });
 
-  const data = JSON.parse(response.text?.trim() || '{}');
-  return formatParsedRecipe(data);
+    const data = JSON.parse(response.text?.trim() || '{}');
+    return formatParsedRecipe(data);
+  } catch (error: any) {
+    handleGeminiError(error);
+    throw error;
+  }
+}
+
+function handleGeminiError(error: any) {
+  console.error("Gemini API Error:", error);
+  const errorStr = JSON.stringify(error);
+  if (errorStr.includes("RESOURCE_EXHAUSTED") || errorStr.includes("429") || error?.status === "RESOURCE_EXHAUSTED") {
+    // We throw a specific error type or message that the UI can catch
+    const customError = new Error("BILLING_EXHAUSTED");
+    (customError as any).originalError = error;
+    throw customError;
+  }
 }
 
 function formatParsedRecipe(data: any): Omit<Recipe, 'id' | 'lastModified'> {

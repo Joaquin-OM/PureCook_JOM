@@ -14,36 +14,6 @@ export default function FocusMode() {
   const stepIndex = parseInt(step || '1') - 1;
 
   useEffect(() => {
-    let wakeLock: any = null;
-
-    const requestWakeLock = async () => {
-      try {
-        if ('wakeLock' in navigator) {
-          wakeLock = await (navigator as any).wakeLock.request('screen');
-        }
-      } catch (err) {
-        console.error('Wake Lock error:', err);
-      }
-    };
-
-    requestWakeLock();
-
-    const handleVisibilityChange = () => {
-      if (wakeLock !== null && document.visibilityState === 'visible') {
-        requestWakeLock();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (wakeLock !== null) {
-        wakeLock.release().catch(console.error);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
     if (id) {
       getRecipe(id).then(data => {
         if (data) setRecipe(data);
